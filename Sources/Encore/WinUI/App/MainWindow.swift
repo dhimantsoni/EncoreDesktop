@@ -19,8 +19,8 @@ struct PageView {
     let scope: Scope
 }
 
-/// The window: the sidebar beside the pages and lyrics, the player bar along the bottom. As on
-/// the Mac there's no title bar strip: the sidebar and pages run to the top of the window.
+/// The window: the sidebar at full height, and beside it the pages and lyrics with the player
+/// bar under them. There's no title bar strip: the sidebar and pages run to the top.
 @MainActor
 final class MainWindow {
     private let window = Window()
@@ -68,13 +68,12 @@ final class MainWindow {
         Grid.setRowSpan(notice, 3)
         content.children.append(notice)
         let lyrics = LyricsPanel(ctx: ctx, scope: scope)
-        let body = W.columns([(.fill, content), (.auto, lyrics.view)])
+        let body = W.rows([(.fill, W.columns([(.fill, content), (.auto, lyrics.view)])),
+                           (.auto, PlayerBar.make(ctx: ctx, scope: scope))])
         bind(scope, read: { model.showLyrics }) { show, _ in W.show(lyrics.view, show) }
         // Mica shows through the sidebar; the pages sit on a more solid layer.
         body.background = W.brush("LayerFillColorDefaultBrush")
-        let split = W.columns([(.auto, sidebar.view), (.fill, body)])
-
-        let root = W.rows([(.fill, split), (.auto, PlayerBar.make(ctx: ctx, scope: scope))])
+        let root = W.columns([(.auto, sidebar.view), (.fill, body)])
         window.title = "Encore"
         if let app = Bundle.main.executableURL {
             let icon = app.deletingLastPathComponent().appendingPathComponent("Encore.ico").path

@@ -6,6 +6,9 @@
 //
 
 import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 
 /// Resolves YouTube Music videos to direct audio stream URLs with yt-dlp.
 ///
@@ -26,14 +29,26 @@ public struct YTDLP: Sendable {
     }
 
     /// A stream URL for `videoId`, returned once YouTube will serve it.
-    public func playableURL(videoId: String) async throws -> String {
+    /// - Parameter usual: Skip the quicker way, whose stream YouTube sometimes turns down.
+    public func playableURL(videoId: String, usual: Bool = false) async throws -> String {
         // Asking as one YouTube app takes about half as long as yt-dlp's usual mix of them, for
         // the same audio. It works signed out only, and not for every video, so then ask as usual.
-        if cookiesFromBrowser == nil,
-           let url = try? await playableURL(videoId, ["--extractor-args", "youtube:player_client=visionos"]) {
+        if !usual, cookiesFromBrowser == nil,
+           let url = try? await playableURL(videoId, ["--extractor-args", "youtube:player_client=visionos"]),
+           await !isRefused(url) {
             return url
         }
         return try await playableURL(videoId, [])
+    }
+
+    /// Now and then YouTube hands out a stream it then answers with 403. Asking first takes half
+    /// a second; finding out from mpv takes longer.
+    private func isRefused(_ stream: String) async -> Bool {
+        guard let url = URL(string: stream) else { return true }
+        var request = URLRequest(url: url, timeoutInterval: 3)
+        request.httpMethod = "HEAD"
+        guard let (_, response) = try? await URLSession.shared.data(for: request) else { return false }
+        return (response as? HTTPURLResponse)?.statusCode == 403
     }
 
     /// Runs yt-dlp once, which gets its files into Windows' cache, so the first song starts sooner.

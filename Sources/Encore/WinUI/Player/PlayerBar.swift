@@ -20,10 +20,10 @@ enum PlayerBar {
     static func make(ctx: Context, scope: Scope) -> FrameworkElement {
         let model = ctx.model
         let bar = W.columns(spacing: 16, [
-            (.fill, nowPlaying(model, scope)), (.fixed(440), transport(model, scope)), (.fill, extras(ctx, scope)),
+            (.fill, nowPlaying(model, scope)), (.fixed(400), transport(model, scope)), (.fill, extras(ctx, scope)),
         ])
-        bar.padding = W.insets(16, 0, 16, 0)
-        bar.height = 88
+        bar.padding = W.insets(12, 0, 12, 0)
+        bar.height = 64
         // A light wash of the song's artwork, turning into the next song's as it changes.
         let tint = Border()
         tint.child = bar
@@ -44,7 +44,6 @@ enum PlayerBar {
         }
         let view = Border()
         view.child = tint
-        view.background = W.brush("LayerFillColorDefaultBrush")
         view.borderBrush = W.brush("DividerStrokeColorDefaultBrush")
         view.borderThickness = W.insets(0, 1, 0, 0)
         return view
@@ -83,13 +82,12 @@ enum PlayerBar {
         let holder = Border()
         holder.verticalAlignment = .center
         bind(scope, read: { model.nowPlaying }) { track, _ in
+            guard let track else { return holder.child = nil }
             let text = W.vbox(spacing: 1, [
-                W.label(track?.title ?? "Nothing playing", .strong),
-                W.label(track?.artistNames ?? "Pick a song to start", .caption, dim: true),
+                W.label(track.title, .strong), W.label(track.artistNames, .caption, dim: true),
             ])
             text.verticalAlignment = .center
-            let artwork = track.map { Artwork.view($0.thumbnails, size: 56) } ?? Artwork.tile(Glyph.music, size: 56)
-            holder.child = W.columns(spacing: 12, [(.auto, artwork), (.fill, text)])
+            holder.child = W.columns(spacing: 12, [(.auto, Artwork.view(track.thumbnails, size: 44)), (.fill, text)])
         }
         return holder
     }
@@ -102,14 +100,14 @@ enum PlayerBar {
         let play = Button()
         W.onClick(play) { if !model.isLoading { model.togglePause() } }
         if let style = W.resource("AccentButtonStyle") as? Style { play.style = style }
-        play.width = 36
-        play.height = 36
+        play.width = 32
+        play.height = 32
         play.padding = W.insets(0, 0, 0, 0)
-        play.cornerRadius = W.corners(18)
-        let icon = W.icon(Glyph.play, size: 15)
+        play.cornerRadius = W.corners(16)
+        let icon = W.icon(Glyph.play, size: 13)
         let ring = ProgressRing()
-        ring.width = 18
-        ring.height = 18
+        ring.width = 16
+        ring.height = 16
         ring.minWidth = 0
         ring.minHeight = 0
         ring.foreground = W.brush("TextOnAccentFillColorPrimaryBrush")
@@ -162,8 +160,9 @@ enum PlayerBar {
             total.text = formatTime(duration)
         }
         let timeline = W.columns(spacing: 8, [(.fixed(44), elapsed), (.fill, slider.view), (.fixed(44), total)])
-        // A slider keeps room around its track that the buttons can use.
-        timeline.margin = W.insets(0, -3, 0, -6)
+        // A slider keeps room around its track that the buttons can use; clicks there are theirs.
+        timeline.margin = W.insets(0, -7, 0, -9)
+        try? Canvas.setZIndex(buttons, 1)
         let view = W.vbox([buttons, timeline])
         view.verticalAlignment = .center
         return view

@@ -92,6 +92,10 @@ final class AppModel {
     var waitingForBrowser = false
 
     // Plumbing, not shown: views never need to update for these.
+    /// Encore's own window (Windows) is picking up last time's sign-in, so Home waits for it.
+    @ObservationIgnored var isRestoringSignIn = false
+    /// Bumped on every load of Home, so an earlier one that's late doesn't replace it.
+    @ObservationIgnored var homeLoads = 0
     @ObservationIgnored let api: YTMusic
     @ObservationIgnored let signIn: SignInStore
     @ObservationIgnored private var player: MPV?
@@ -108,12 +112,16 @@ final class AppModel {
     /// Streams found, or being found, by video, so playing a song again starts at once.
     @ObservationIgnored private var streams: [String: (url: Task<String, Error>, asked: Date)] = [:]
 
+    /// Songs whose stream was turned down, being tried once more with another.
+    @ObservationIgnored private var retrying: Set<String> = []
+
     init() {
         let signIn = SignInStore(ytdlpPath: ytdlp?.path)
         self.signIn = signIn
         api = YTMusic(authProvider: { signIn.currentAuth() })
         browsers = Browser.installed()
         chosenBrowser = signIn.browser ?? browsers.first
+        isRestoringSignIn = signIn.isInApp
         do {
             let player = try MPV()
             player.onEvent = { [weak self] event in
@@ -206,7 +214,8 @@ final class AppModel {
         library = []
         sidebarPlaylists = []
         history = nil
-        if home != nil { Task { @MainActor in await loadHome() } }
+        isRestoringSignIn = false
+        Task { @MainActor in await loadHome() }
     }
 
     /// Reads the saved browser's sign-in at launch.
@@ -230,11 +239,13 @@ final class AppModel {
             signInMessage = nil
             // Home and the library are personal now.
             Task { await loadSidebarPlaylists() }
-            if home != nil { await loadHome() }
+            isRestoringSignIn = false
+            await loadHome()
         } catch {
             if signIn.isInApp, error is URLError {
                 // Offline: keep the sign-in for next time.
                 signInMessage = "Couldn't reach YouTube: \(error.localizedDescription)"
+                finishRestoringSignIn()
                 return
             }
             // The cookies were read but YouTube answers as if signed out: stop sending them.
@@ -325,6 +336,15 @@ final class AppModel {
         load(through: current + 1)
     }
 
+    /// Load the queue again from `index` on, in the order it's in.
+    @MainActor
+    private func restart(from index: Int) {
+        let inOrder = unshuffled, rest = Array(queue[index...])
+        play(rest, from: 0)
+        queue = rest
+        unshuffled = inOrder
+    }
+
     /// mpv can start the queue over only once it has all of it.
     private func applyLoop() {
         run { try $0.setLoop(song: repeatMode == .one, playlist: repeatMode == .all && loaded == queue.count) }
@@ -334,7 +354,8 @@ final class AppModel {
     @MainActor
     private func stream(for videoId: String, with ytdlp: YTDLP) async throws -> String {
         if let known = streams[videoId], known.asked.timeIntervalSinceNow > -3 * 3600 { return try await known.url.value }
-        let url = Task { try await ytdlp.playableURL(videoId: videoId) }
+        let usual = retrying.contains(videoId)
+        let url = Task { try await ytdlp.playableURL(videoId: videoId, usual: usual) }
         streams[videoId] = (url, .now)
         do { return try await url.value } catch {
             streams[videoId] = nil
@@ -380,12 +401,7 @@ final class AppModel {
     @MainActor
     func jump(to index: Int) {
         // Not ready yet: start from it, rather than wait for the songs before it.
-        if index >= loaded, queue.indices.contains(index) {
-            let inOrder = unshuffled
-            play(queue, from: index)
-            unshuffled = inOrder
-            return
-        }
+        if index >= loaded, queue.indices.contains(index) { return restart(from: index) }
         run { try $0.jump(to: index) }
     }
 
@@ -401,17 +417,25 @@ final class AppModel {
             // time-pos fires many times a second; redraw only on whole seconds.
             guard loaded > 0 else { return }
             if isLoading { isLoading = false }
+            if seconds > 0, !retrying.isEmpty { retrying = [] }
             if Int(seconds) != Int(position) { position = seconds }
         case .duration(let seconds): if loaded > 0 { duration = seconds }
         case .paused(let paused): isPaused = paused
         case .playlistIndex(let index):
+            // Until the song picked is loaded, this is still about the one before.
+            guard loaded > 0 else { return }
             current = index
             position = 0
             if let index { load(through: index + 1) }
         case .failed(let message):
+            // The one before, if the song picked isn't loaded yet.
+            guard loaded > 0 else { return }
+            if let current, let track = nowPlaying {
+                streams[track.videoId] = nil
+                if retrying.insert(track.videoId).inserted { return restart(from: current) }
+            }
             isLoading = false
-            if let track = nowPlaying { streams[track.videoId] = nil }
-            status = "Couldn't play: \(message)"
+            status = "Couldn't play \(nowPlaying?.title ?? "this song"): \(message)"
         case .log(let line): logLine("mpv \(line)")
         }
     }

@@ -91,6 +91,7 @@ enum WebSignIn {
         }
         Task {
             try? await Task.sleep(for: .seconds(45))
+            defer { model.finishRestoringSignIn() }
             guard self.session === session, model.account == nil else { return }
             finish()
             model.signInMessage = "YouTube is no longer signed in. Sign in again."

@@ -51,12 +51,31 @@ extension AppModel {
 
     @MainActor
     func loadHome(params: String? = nil) async {
+        // It would come back as anyone's Home; signing in loads yours.
+        guard !isRestoringSignIn else { return }
         homeError = nil
+        homeLoads += 1
+        let load = homeLoads
         do {
-            home = try await api.home(params: params)
+            var feed = try await api.home(params: params)
+            // Another chip, or signing in, has asked again meanwhile.
+            guard load == homeLoads else { return }
+            // Shelves are named by title and position, which two feeds can share: tell them
+            // apart, so the page shows the new one.
+            for i in feed.shelves.indices { feed.shelves[i].id = "\(load) \(feed.shelves[i].id)" }
+            home = feed
         } catch {
+            guard load == homeLoads else { return }
             homeError = "Couldn't load Home: \(error)"
         }
+    }
+
+    /// Last time's sign-in is in use, or can't be: without it, Home is the signed-out one.
+    @MainActor
+    func finishRestoringSignIn() {
+        guard isRestoringSignIn else { return }
+        isRestoringSignIn = false
+        if account == nil { Task { await loadHome() } }
     }
 
     /// Mood chips toggle: tapping the selected one goes back to the full Home.
@@ -70,8 +89,10 @@ extension AppModel {
         guard let continuation = home?.continuation, !loadingMoreHome else { return }
         loadingMoreHome = true
         defer { loadingMoreHome = false }
+        let load = homeLoads
         do {
             let more = try await api.feedMore(continuation: continuation)
+            guard load == homeLoads else { return }
             home?.shelves += more.shelves
             home?.continuation = more.continuation
         } catch {
