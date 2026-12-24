@@ -8,17 +8,17 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: Encore, a YouTube Music player for Linux
-Date: Thu, 24 Dec 2026 12:29:24 +0000
+Date: Thu, 24 Dec 2026 12:44:03 +0000
 SHA256:
- 20a807769c228e4ce518dbad96e9b5634aa464b8c2440a7ac9c99c3b76d55a6c             1258 main/binary-amd64/Packages
- fefb639fd7f62a7f3f290a8e2e3507862329c75c74b94f0780bad6e83a4b8cbb              766 main/binary-amd64/Packages.gz
+ 13fc1f4b25a2ea2303482be47bb46fd02bf55ceb64d70b3b6d1934bdb90efd66             2524 main/binary-amd64/Packages
+ 1c8f053fb08d3d27b8c903a671ada70e8670cc9e907e261c1da6ded410282fd5              910 main/binary-amd64/Packages.gz
 SHA512:
- 195cbeb4aa0bb7de2ec21aceb97e558aa77d1c83ff96aef8161566307110950b9b95489f91119bbc0da1484c79453f5d1c047ac8295642e78114286e22937bca             1258 main/binary-amd64/Packages
- d75d1ae9d2f1299fdcb01d77a5f6337e98125930acbe9fe9e7573ff92fd9ce3253a61ec0e719421fe2a9c437ee4c440076cbc68ddb24604ae96e0aa06d749748              766 main/binary-amd64/Packages.gz
+ 0c8d83041221208feec53bbe789ff9214f902ce604344ebe4ec999b990382e607b32e9caa7acb34e99d2d9934a19f0a1c85699226b7da162e2c714f309c25b60             2524 main/binary-amd64/Packages
+ 8872b2f134b95116b21d7ea0bfea6ae681880b6a4735bd003457698e29267976ca37ea1704fdde6c2cf1049971aedeb433897e4656cc834fab6b4b9fa3334dfd              910 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iI0EARYKADUWIQRF0M7JvXjFjcfm/e3sBRLSC0aV+AUCay0QJBccZGhpbWFudHNv
-bmlAaWNsb3VkLmNvbQAKCRDsBRLSC0aV+N+dAP9+6CQNENoXtrgR2SsoQbyH5e/x
-l8a4ZrLJ7RRtCwjC5QD7BxUdDTgb/NbZgcii/33ssy8f5PwoxNiA7Nye510MiAc=
-=/a89
+iI0EARYKADUWIQRF0M7JvXjFjcfm/e3sBRLSC0aV+AUCay0TkxccZGhpbWFudHNv
+bmlAaWNsb3VkLmNvbQAKCRDsBRLSC0aV+De3AP49NY/f5i4boL6fI7aeo6FDKRVN
+wI8m7zD1HIXLEpKSzwD+L63WmFD3ZgAwYOGxn02BTMI3AysbvDsQcmI+Rcc5mQs=
+=i7C7
 -----END PGP SIGNATURE-----
