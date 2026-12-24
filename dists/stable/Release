@@ -5,10 +5,10 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: Encore, a YouTube Music player for Linux
-Date: Thu, 24 Dec 2026 12:44:03 +0000
+Date: Thu, 24 Dec 2026 13:17:37 +0000
 SHA256:
- 13fc1f4b25a2ea2303482be47bb46fd02bf55ceb64d70b3b6d1934bdb90efd66             2524 main/binary-amd64/Packages
- 1c8f053fb08d3d27b8c903a671ada70e8670cc9e907e261c1da6ded410282fd5              910 main/binary-amd64/Packages.gz
+ 026a79c79c4c5e8e5ffeb22d1550188d568ccc0592cc1522370c302f8ea82369             3760 main/binary-amd64/Packages
+ 96257e72352213a9195de83aab69f5bc6e783b3fde5f25dd503967433cbeea58             1094 main/binary-amd64/Packages.gz
 SHA512:
- 0c8d83041221208feec53bbe789ff9214f902ce604344ebe4ec999b990382e607b32e9caa7acb34e99d2d9934a19f0a1c85699226b7da162e2c714f309c25b60             2524 main/binary-amd64/Packages
- 8872b2f134b95116b21d7ea0bfea6ae681880b6a4735bd003457698e29267976ca37ea1704fdde6c2cf1049971aedeb433897e4656cc834fab6b4b9fa3334dfd              910 main/binary-amd64/Packages.gz
+ b17f0225a0ca4f08c5935219dbfe7f7e6ea898797a177836114bb0fdabb792713c1e3a9450f01c92d78fd54e1e8380e49b08da2c5804ef4499d126c438f430f0             3760 main/binary-amd64/Packages
+ 1dda8eccd3cc9621939160b9fd69df5053c481659231474e117bac46f2dbd609899ec9c6be6f7923f00ec6130cfceb32d6dd2a121defeceecb80f7e7f9577546             1094 main/binary-amd64/Packages.gz

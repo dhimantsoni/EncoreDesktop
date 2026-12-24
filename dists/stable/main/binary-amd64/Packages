@@ -44,3 +44,25 @@ Description: YouTube Music player for the GNOME desktop
  Streams are found with yt-dlp; a current yt-dlp from its own releases
  in ~/.local/bin is used when there is one.
 
+Package: encore
+Version: 0.2.0
+Architecture: amd64
+Maintainer: Dhimant Soni <dhimantsoni@icloud.com>
+Installed-Size: 198988
+Depends: libadwaita-1-0 (>= 1.8~alpha), libc6 (>= 2.43), libcairo-gobject2 (>= 1.10.0), libcairo2 (>= 1.2.4), libcurl4t64 (>= 7.86.0), libgcc-s1 (>= 3.3.1), libgdk-pixbuf-2.0-0 (>= 2.22.0), libglib2.0-0t64 (>= 2.36.0), libgraphene-1.0-0 (>= 1.5.4), libgtk-4-1 (>= 4.12.0), libharfbuzz0b (>= 0.6.0), libmpv2 (>= 0.4.0), libpango-1.0-0 (>= 1.14.0), libpangocairo-1.0-0 (>= 1.14.0), libstdc++6 (>= 12), libvulkan1 (>= 1.2.131.2)
+Filename: pool/main/e/encore/encore_0.2.0_amd64.deb
+Size: 88790088
+MD5sum: b72c221591bf4459f5306dd4598407ee
+SHA1: a95af72c66bb9bef58e8a341a7b013aeeb811902
+SHA256: 96749e6e5312fab957c06082c5ce2641dc2cfb4d8fcce15be8fde6a4527dbfd5
+Section: sound
+Priority: optional
+Homepage: https://github.com/dhimantsoni/EncoreDesktop
+Description: YouTube Music player for the GNOME desktop
+ Encore plays YouTube Music in a native GTK 4 and libadwaita app: Home,
+ Explore, your library and playlists, search, synced lyrics, gapless
+ playback through mpv, and the desktop's media controls.
+ .
+ yt-dlp and deno come with it, from their official releases; Preferences
+ updates yt-dlp when YouTube changes.
+
