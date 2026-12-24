@@ -1,0 +1,24 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Encore
+Label: Encore
+Suite: stable
+Codename: stable
+Architectures: amd64
+Components: main
+Description: Encore, a YouTube Music player for Linux
+Date: Thu, 24 Dec 2026 12:29:24 +0000
+SHA256:
+ 20a807769c228e4ce518dbad96e9b5634aa464b8c2440a7ac9c99c3b76d55a6c             1258 main/binary-amd64/Packages
+ fefb639fd7f62a7f3f290a8e2e3507862329c75c74b94f0780bad6e83a4b8cbb              766 main/binary-amd64/Packages.gz
+SHA512:
+ 195cbeb4aa0bb7de2ec21aceb97e558aa77d1c83ff96aef8161566307110950b9b95489f91119bbc0da1484c79453f5d1c047ac8295642e78114286e22937bca             1258 main/binary-amd64/Packages
+ d75d1ae9d2f1299fdcb01d77a5f6337e98125930acbe9fe9e7573ff92fd9ce3253a61ec0e719421fe2a9c437ee4c440076cbc68ddb24604ae96e0aa06d749748              766 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iI0EARYKADUWIQRF0M7JvXjFjcfm/e3sBRLSC0aV+AUCay0QJBccZGhpbWFudHNv
+bmlAaWNsb3VkLmNvbQAKCRDsBRLSC0aV+N+dAP9+6CQNENoXtrgR2SsoQbyH5e/x
+l8a4ZrLJ7RRtCwjC5QD7BxUdDTgb/NbZgcii/33ssy8f5PwoxNiA7Nye510MiAc=
+=/a89
+-----END PGP SIGNATURE-----
