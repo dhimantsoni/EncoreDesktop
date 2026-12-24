@@ -1,7 +1,7 @@
 # EncoreDesktop
 
-Native YouTube Music client for Linux (personal use), in Swift with GTK 4 and libadwaita, no
-WebView. The Linux and Windows counterpart of the macOS app
+Native YouTube Music client for Linux and Windows (personal use), in Swift: GTK 4 and libadwaita
+on Linux, WinUI 3 on Windows. The Linux and Windows counterpart of the macOS app
 [EncoreForYTMusic](https://github.com/dhimantsoni/EncoreForYTMusic).
 
 - Home and Explore with mood chips, loading more as you scroll
@@ -43,7 +43,19 @@ often: when songs stop playing or signing in fails, Preferences → yt-dlp → C
 installs the latest yt-dlp in `~/.local/share/encore/bin`, checked the same way. Encore uses
 whichever of the two is newer.
 
-### Signing in
+### Windows (pre-release)
+
+Download `Encore-<version>-windows-x64.zip` from the
+[releases](https://github.com/dhimantsoni/EncoreDesktop/releases), unzip it anywhere and open
+`Encore.exe`. It needs 64-bit Windows 11 and Microsoft's
+[Windows App Runtime 1.5](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads-archive),
+which Windows offers to download if it's missing, and a graphics driver with Vulkan. It isn't
+signed, so SmartScreen may warn about it the first time.
+
+Sign in with the button at the bottom of the sidebar: YouTube's own page opens in a window of
+Encore's, which stays signed in until you sign out in Settings.
+
+### Signing in (Linux)
 
 Preferences (the menu at the top of the sidebar, or Ctrl+,) → Sign in: pick the browser profile
 you're signed in to music.youtube.com with. Encore reads that session's cookies from the browser
@@ -73,6 +85,13 @@ swift run Encore
   player's events; `encore-check home` shows how Home pages in, and `encore-check lyrics "query"`
   prints a song's lyrics, and `encore-check tools` which yt-dlp and runtime Encore would use.
 
+On Windows, with Swift 6 and the Visual Studio 2022 C++ tools:
+
+- `scripts\build-windows.ps1 -Run` fetches libmpv, yt-dlp and deno, builds Encore and opens it
+  (`-Release` for an optimized build).
+- `scripts\package-windows.ps1 -Version <version>` builds `dist\Encore-<version>-windows-x64.zip`,
+  with the runtimes and licenses in it.
+
 ### Releasing
 
 1. Raise the version in `MainMenu.swift` (About), raise `YTDLP_VERSION` in `fetch-tools.sh` to
@@ -90,6 +109,7 @@ backup, or nobody can install updates signed with a new one without re-adding th
 |---|---|
 | `Sources/Encore/Core` | the app's model: sign-in, pages, queue, playback, lyrics, artwork cache |
 | `Sources/Encore/GTK` | the GTK UI: `App` (window, sidebar, menu, preferences, styles), `Toolkit` (Swift helpers over GTK), `Components`, `Pages`, `Player`, `Platform` (MPRIS) |
+| `Sources/Encore/WinUI` | the WinUI 3 UI, laid out the same way |
 | `Sources/MPVPlayer` | libmpv playback, yt-dlp stream resolving, and finding and updating yt-dlp and deno |
 | `Sources/CAdw`, `Sources/CMPV` | the C headers that make GTK, libadwaita and libmpv callable from Swift |
 | `data` | the desktop entry and the app icon |

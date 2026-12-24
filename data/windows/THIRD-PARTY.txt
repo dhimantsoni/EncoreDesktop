@@ -1,0 +1,22 @@
+Encore is under the MIT License (LICENSE.txt). It comes with, or is built from:
+
+libmpv (libmpv-2.dll)      GNU LGPL 2.1 or later. mpv-LICENSE.LGPL.txt, mpv-Copyright.txt
+                           An unmodified LGPL build of commit af4a2cd749, FFmpeg and other
+                           libraries included, from
+                           https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-12-24-af4a2cd749
+                           Source: https://github.com/mpv-player/mpv and the build scripts there.
+                           It's a separate file: you can replace it with your own build.
+yt-dlp (tools\yt-dlp)      The Unlicense; the parts it includes have their own licenses.
+                           yt-dlp-LICENSE.txt, yt-dlp-THIRD-PARTY.txt
+                           https://github.com/yt-dlp/yt-dlp
+deno (tools\deno.exe)      MIT License. deno-LICENSE.txt
+                           https://github.com/denoland/deno
+Swift runtime              Apache License 2.0 with Runtime Library Exception. swift-LICENSE.txt
+                           https://www.swift.org
+swift-crypto, swift-asn1   Apache License 2.0. swift-crypto-*.txt, swift-asn1-*.txt
+swift-winui                BSD 3-Clause License. swift-winui-LICENSE.txt
+YTMusicKit                 MIT License. YTMusicKit-LICENSE.txt
+Windows App SDK bootstrap  Microsoft Software License Terms, https://aka.ms/windowsappsdk
+Visual C++ runtime         Microsoft Software License Terms for Visual Studio redistributables
+
+Encore isn't made or endorsed by YouTube or Google.
