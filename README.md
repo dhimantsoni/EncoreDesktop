@@ -41,6 +41,7 @@ the distribution's yt-dlp, but YouTube changes often, so a current one from yt-d
 works better. Encore prefers one in `~/.local/bin`:
 
 ```bash
+mkdir -p ~/.local/bin
 curl -L -o ~/.local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
 chmod +x ~/.local/bin/yt-dlp
 ```
