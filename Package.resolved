@@ -1,5 +1,5 @@
 {
-  "originHash" : "7573af3e4003d56876b59ff728e91f4eb4328c8a05d455b760c3e74833cb668b",
+  "originHash" : "c3516ed334752f5242a52f8bb89df5b2ace2af2eb52aa0b6b5fda813e9da4cad",
   "pins" : [
     {
       "identity" : "swift-asn1",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/dhimantsoni/YTMusicKit",
       "state" : {
-        "branch" : "main",
-        "revision" : "d675e49ec371a5606ba4d74e3d0accd5853856b0"
+        "revision" : "d675e49ec371a5606ba4d74e3d0accd5853856b0",
+        "version" : "0.13.0"
       }
     }
   ],

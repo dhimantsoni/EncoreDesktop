@@ -5,9 +5,8 @@ let package = Package(
     name: "EncoreDesktop",
     platforms: [.macOS(.v14)],
     dependencies: [
-        // shortcut: main rather than a release; switch to the next tag (after 0.12.0) once
-        // one includes the Linux and Windows support.
-        .package(url: "https://github.com/dhimantsoni/YTMusicKit", branch: "main"),
+        // 0.13.0 is the first release that builds on Linux and Windows.
+        .package(url: "https://github.com/dhimantsoni/YTMusicKit", .upToNextMinor(from: "0.13.0")),
     ],
     targets: [
         // libmpv: playback and the gapless queue (Encore resolves streams with yt-dlp itself).
