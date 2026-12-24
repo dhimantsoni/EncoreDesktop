@@ -21,15 +21,20 @@ WebView. The Linux and Windows counterpart of the macOS app
 
 ## Installing
 
-Download the `.deb` from the [latest release](https://github.com/dhimantsoni/EncoreDesktop/releases/latest)
-and install it:
+Add Encore's apt repository, then install it like any other package; `apt upgrade` keeps it
+up to date:
 
 ```bash
-sudo apt install ./encore_0.1.0_amd64.deb
+sudo curl -fsSLo /usr/share/keyrings/encore-archive-keyring.gpg https://dhimantsoni.github.io/EncoreDesktop/encore-archive-keyring.gpg
+sudo curl -fsSLo /etc/apt/sources.list.d/encore.sources https://dhimantsoni.github.io/EncoreDesktop/encore.sources
+sudo apt update && sudo apt install encore
 ```
 
-It's built on Ubuntu 26.04 and needs a system at least that new (glibc 2.43, libadwaita 1.8).
-Encore then shows in your apps.
+Or download the `.deb` from the [latest release](https://github.com/dhimantsoni/EncoreDesktop/releases/latest)
+and install it with `sudo apt install ./encore_0.1.0_amd64.deb`.
+
+It's built on Ubuntu 26.04 (amd64) and needs a system at least that new (glibc 2.43,
+libadwaita 1.8). Encore then shows in your apps.
 
 Encore finds streams with [yt-dlp](https://github.com/yt-dlp/yt-dlp). The package recommends
 the distribution's yt-dlp, but YouTube changes often, so a current one from yt-dlp's own releases
@@ -61,9 +66,21 @@ swift run Encore
 - `scripts/install.sh` builds an optimized copy and installs it for your user, under `~/.local`
   (`--uninstall` removes it).
 - `scripts/build-deb.sh [version]` builds `dist/encore_<version>_<arch>.deb`.
+- `scripts/publish-apt.sh dist/encore_<version>_<arch>.deb` adds it to the apt repository on the
+  `gh-pages` branch, signs that with the "Encore apt repository" GPG key and pushes it.
 - `swift run encore-check "query"` plays a search's top song through libmpv and prints the
   player's events; `encore-check home` shows how Home pages in, and `encore-check lyrics "query"`
   prints a song's lyrics.
+
+### Releasing
+
+1. Raise the version in `MainMenu.swift` (About) and build the package:
+   `scripts/build-deb.sh 0.2.0`.
+2. Create the GitHub release `0.2.0` with `dist/encore_0.2.0_amd64.deb` attached.
+3. `scripts/publish-apt.sh dist/encore_0.2.0_amd64.deb` puts it in the apt repository.
+
+The repository's signing key (`EC0512D20B4695F8`) is only on the machine that made it; keep a
+backup, or nobody can install updates signed with a new one without re-adding the key.
 
 ### Layout
 
