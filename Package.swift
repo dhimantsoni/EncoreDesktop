@@ -8,27 +8,29 @@ let package = Package(
         // shortcut: local checkout on the linux-windows-support branch; switch to the
         // GitHub URL once that branch is merged and tagged.
         .package(path: "../YTMusicKit"),
-        .package(url: "https://github.com/stackotter/swift-cross-ui", exact: "0.11.0"),
-        // shortcut: unused here; caps a transitive dependency of SwiftCrossUI's Android
-        // backend, whose 2.1 adds an AndroidMedia target that collides with AndroidKit's.
-        .package(url: "https://github.com/swift-android-sdk/swift-android-native.git", "2.0.0"..<"2.1.0"),
     ],
     targets: [
-        // libmpv: playback, gapless queue, and yt-dlp stream resolving via its ytdl hook.
+        // libmpv: playback and the gapless queue (Encore resolves streams with yt-dlp itself).
         .systemLibrary(
             name: "CMPV",
             pkgConfig: "mpv",
             providers: [.apt(["libmpv-dev"])]
         ),
         .target(name: "MPVPlayer", dependencies: ["CMPV"]),
-        // The app: SwiftCrossUI on GTK 4 (Linux) and WinUI (Windows).
+        // GTK 4 and libadwaita, called directly: the Linux UI.
+        .systemLibrary(
+            name: "CAdw",
+            pkgConfig: "libadwaita-1",
+            providers: [.apt(["libadwaita-1-dev"])]
+        ),
+        // The app. Core/ is the shared model (sign-in, pages, queue, playback); GTK/ is the
+        // Linux UI. Windows will get its own WinUI front end over the same core.
         .executableTarget(
             name: "Encore",
             dependencies: [
                 "MPVPlayer",
                 .product(name: "YTMusicKit", package: "YTMusicKit"),
-                .product(name: "SwiftCrossUI", package: "swift-cross-ui"),
-                .product(name: "DefaultBackend", package: "swift-cross-ui"),
+                .target(name: "CAdw", condition: .when(platforms: [.linux])),
             ]
         ),
         .testTarget(name: "EncoreTests", dependencies: ["Encore"]),

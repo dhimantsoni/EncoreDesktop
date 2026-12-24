@@ -7,41 +7,85 @@
 
 import Foundation
 import MPVPlayer
-import SwiftCrossUI
+import Observation
 import YTMusicKit
 
-/// App state: search results, the play queue and playback status.
-final class AppModel: SwiftCrossUI.ObservableObject {
-    @SwiftCrossUI.Published var query = ""
-    @SwiftCrossUI.Published var results: [Track] = []
-    @SwiftCrossUI.Published var status: String?
+/// App state: navigation, the pages' content, sign-in, the play queue and playback status.
+///
+/// Observable property by property: each view updates only when something its body read
+/// changes (the clock ticking redraws the player bar's time, not the page).
+@Observable
+final class AppModel {
+    // MARK: Navigation and pages (loaded in AppModel+Browse.swift)
 
-    @SwiftCrossUI.Published var queue: [Track] = []
-    @SwiftCrossUI.Published var current: Int?
-    @SwiftCrossUI.Published var position: Double = 0
-    @SwiftCrossUI.Published var duration: Double = 0
-    @SwiftCrossUI.Published var isPaused = true
+    /// The sidebar page; opening something from it stacks pages on top.
+    var section: Section? = .home
+    var stack: [Destination] = []
+    var page: OpenedPage?
+    var pageError: String?
+
+    var home: Feed?
+    var homeError: String?
+    var loadingMoreHome = false
+
+    var explore: Feed?
+    var exploreError: String?
+
+    var history: [HistorySection]?
+    var historyError: String?
+
+    /// Your playlists, listed in the sidebar.
+    var sidebarPlaylists: [SearchResult] = []
+
+    var librarySection: LibrarySection = .recent
+    var library: [SearchResult] = []
+    var libraryContinuation: String?
+    var libraryError: String?
+    var libraryLoading = false
+
+    var appearance = Appearance.load() {
+        didSet { if appearance != oldValue { appearance.save() } }
+    }
+
+    // MARK: Search, sign-in, playback
+
+    var query = ""
+    var results: [Track] = []
+    var status: String?
+
+    var queue: [Track] = []
+    var current: Int?
+    var position: Double = 0
+    var duration: Double = 0
+    var isPaused = true
+    /// 0–100.
+    var volume: Double = 100 {
+        didSet { if volume != oldValue { run { try $0.setVolume(volume) } } }
+    }
 
     /// Browsers the sign-in can come from, and the one picked.
-    @SwiftCrossUI.Published var browsers: [Browser]
-    @SwiftCrossUI.Published var chosenBrowser: Browser?
+    var browsers: [Browser]
+    var chosenBrowser: Browser?
     /// The signed-in account's name; nil when signed out.
-    @SwiftCrossUI.Published var account: String?
-    @SwiftCrossUI.Published var signInMessage: String?
+    var account: String?
+    /// The signed-in account's photo.
+    var accountPhoto: [Thumbnail] = []
+    var signInMessage: String?
     /// Signing in: the browser isn't signed in to YouTube yet, so keep checking.
-    @SwiftCrossUI.Published var waitingForBrowser = false
+    var waitingForBrowser = false
 
-    let api: YTMusic
-    let signIn: SignInStore
-    private var player: MPV?
-    private var ytdlp = defaultYTDLP()
+    // Plumbing, not shown: views never need to update for these.
+    @ObservationIgnored let api: YTMusic
+    @ObservationIgnored let signIn: SignInStore
+    @ObservationIgnored private var player: MPV?
+    @ObservationIgnored private var ytdlp = defaultYTDLP()
 
     /// How many queue entries are in mpv's playlist; entry i of the playlist is queue[i].
-    private var loaded = 0
+    @ObservationIgnored private var loaded = 0
     /// Bumped on every new queue, so loads for an old queue stop.
-    private var generation = 0
-    private var loading: Task<Void, Never>?
-    private var signInRefresh: Task<Void, Never>?
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    @ObservationIgnored private var signInRefresh: Task<Void, Never>?
 
     init() {
         let signIn = SignInStore(ytdlpPath: ytdlp?.path)
@@ -123,7 +167,12 @@ final class AppModel: SwiftCrossUI.ObservableObject {
         signIn.signOut()
         ytdlp?.cookiesFromBrowser = nil
         account = nil
+        accountPhoto = []
         signInMessage = nil
+        library = []
+        sidebarPlaylists = []
+        history = nil
+        if home != nil { Task { @MainActor in await loadHome() } }
     }
 
     /// Reads the saved browser's sign-in at launch.
@@ -141,8 +190,13 @@ final class AppModel: SwiftCrossUI.ObservableObject {
     private func signedIn() async {
         ytdlp?.cookiesFromBrowser = signIn.browser?.id
         do {
-            account = try await api.accountInfo().name
+            let info = try await api.accountInfo()
+            account = info.name
+            accountPhoto = info.thumbnails
             signInMessage = nil
+            // Home and the library are personal now.
+            Task { await loadSidebarPlaylists() }
+            if home != nil { await loadHome() }
         } catch {
             // The cookies were read but YouTube answers as if signed out: stop sending them.
             let browser = signIn.browser?.name ?? "the browser"
@@ -170,24 +224,12 @@ final class AppModel: SwiftCrossUI.ObservableObject {
                 } catch SignInStore.Failure.notSignedIn {
                     ytdlp?.cookiesFromBrowser = nil
                     account = nil
+                    accountPhoto = []
                     signInMessage = "Signed out: \(signIn.browser?.name ?? "the browser") is no longer signed in to YouTube."
                 } catch {
                     // Keep the last good sign-in; try again next time.
                 }
             }
-        }
-    }
-
-    // MARK: Library
-
-    @MainActor
-    func showLikedSongs() async {
-        status = "Loading liked songs…"
-        do {
-            results = try await api.likedSongs(limit: 200).tracks
-            status = results.isEmpty ? "No liked songs" : nil
-        } catch {
-            status = "Couldn't load liked songs: \(error)"
         }
     }
 

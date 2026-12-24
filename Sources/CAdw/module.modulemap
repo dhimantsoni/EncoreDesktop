@@ -1,0 +1,5 @@
+module CAdw [system] {
+    header "shim.h"
+    link "adwaita-1"
+    export *
+}

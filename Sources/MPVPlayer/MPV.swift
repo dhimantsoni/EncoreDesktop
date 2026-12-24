@@ -35,6 +35,8 @@ public final class MPV: @unchecked Sendable {
 
     /// Stream URLs come from `YTDLP`; mpv's own ytdl hook is off (see `YTDLP` for why).
     public init() throws {
+        // libmpv refuses to start unless numbers use the C locale; GTK sets the user's.
+        setlocale(LC_NUMERIC, "C")
         guard let handle = mpv_create() else { throw Failure(description: "mpv_create failed") }
         self.handle = handle
 
