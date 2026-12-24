@@ -1,0 +1,69 @@
+#
+#  linux.yml
+#  EncoreDesktop
+#
+#  Created by Dhimant Soni on 12/25/26.
+#
+# Tests Encore on Linux, builds its .deb, and opens that on a clean Ubuntu. The .deb and a
+# screenshot are kept with the run for a while; nothing is released from here.
+name: Linux
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # What the .deb is called. "~" sorts before the final 0.3.0, so apt updates to that later.
+  VERSION: 0.3.0~beta.2
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    container: swift:6.4.4-resolute
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install GTK, libadwaita and mpv
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev libmpv-dev \
+            pkg-config dpkg-dev binutils file curl python3 ca-certificates xz-utils
+      - name: Test
+        run: swift test
+      - name: Build the .deb
+        run: scripts/build-deb.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  open:
+    needs: build
+    runs-on: ubuntu-26.04
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: deb
+      - name: Install it on a clean Ubuntu
+        run: |
+          apt-get update
+          apt-get install -y ./*.deb
+          dpkg -s encore | grep -E '^(Version|Depends)'
+          apt-get install -y --no-install-recommends xvfb xauth imagemagick x11-apps dbus-x11 adwaita-icon-theme fonts-cantarell
+      - name: Open it
+        run: |
+          export GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11
+          xvfb-run -a -s "-screen 0 1280x820x24" dbus-run-session -- bash -c '
+            encore > encore.log 2>&1 & app=$!
+            sleep 25
+            import -window root encore.png || true
+            if kill -0 $app; then echo "Encore is running"; kill $app; else echo "Encore quit"; cat encore.log; exit 1; fi'
+          tail -20 encore.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshot
+          path: |
+            encore.png
+            encore.log
