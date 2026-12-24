@@ -1,0 +1,9 @@
+//
+//  Encore.rc
+//  EncoreDesktop
+//
+//  Created by Dhimant Soni on 12/25/26.
+//
+
+// The macOS app's icon, without the empty border macOS icons have.
+1 ICON "Encore.ico"

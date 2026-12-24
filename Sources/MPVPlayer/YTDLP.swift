@@ -27,7 +27,20 @@ public struct YTDLP: Sendable {
 
     /// A stream URL for `videoId`, returned once YouTube will serve it.
     public func playableURL(videoId: String) async throws -> String {
-        var args = ["-J", "--no-warnings", "--no-playlist", "-f", "bestaudio/best"]
+        // Asking as one YouTube app takes about half as long as yt-dlp's usual mix of them, for
+        // the same audio. It works signed out only, and not for every video, so then ask as usual.
+        if cookiesFromBrowser == nil,
+           let url = try? await playableURL(videoId, ["--extractor-args", "youtube:player_client=visionos"]) {
+            return url
+        }
+        return try await playableURL(videoId, [])
+    }
+
+    /// Runs yt-dlp once, which gets its files into Windows' cache, so the first song starts sooner.
+    public func warmUp() async { _ = try? await runProcess(path, ["--version"]) }
+
+    private func playableURL(_ videoId: String, _ options: [String]) async throws -> String {
+        var args = ["-J", "--no-warnings", "--no-playlist", "-f", "bestaudio/best"] + options
         if let jsRuntime { args += ["--js-runtimes", jsRuntime] }
         if let cookiesFromBrowser { args += ["--cookies-from-browser", cookiesFromBrowser] }
         args.append("https://music.youtube.com/watch?v=\(videoId)")
@@ -51,30 +64,51 @@ public struct YTDLP: Sendable {
 
 /// Runs `path` with `args` and returns its exit status, standard output and standard error.
 public func runProcess(_ path: String, _ args: [String]) async throws -> (Int32, Data, String) {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: path)
-    process.arguments = args
-    let out = Pipe(), err = Pipe()
-    process.standardOutput = out
-    process.standardError = err
-    try process.run()
+    #if os(Windows)
+        return try await WindowsProcess.run(path, args)
+    #else
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = args
+        let out = Pipe(), err = Pipe()
+        process.standardOutput = out
+        process.standardError = err
+        try process.run()
 
-    // Drain both pipes at once so a chatty stderr can't block the process.
-    async let output = Task.detached { out.fileHandleForReading.readDataToEndOfFile() }.value
-    async let errors = Task.detached { err.fileHandleForReading.readDataToEndOfFile() }.value
-    let (data, errorData) = await (output, errors)
-    process.waitUntilExit()
-    return (process.terminationStatus, data, String(decoding: errorData, as: UTF8.self))
+        // Drain both pipes at once so a chatty stderr can't block the process.
+        async let output = Task.detached { out.fileHandleForReading.readDataToEndOfFile() }.value
+        async let errors = Task.detached { err.fileHandleForReading.readDataToEndOfFile() }.value
+        let (data, errorData) = await (output, errors)
+        process.waitUntilExit()
+        return (process.terminationStatus, data, String(decoding: errorData, as: UTF8.self))
+    #endif
 }
 
 /// A binary from ~/.local/bin (where standalone downloads go), else from PATH. ~/.local/bin
 /// comes first: a yt-dlp there is the user's own, newer than the distribution's, and apps
 /// opened from the desktop often don't have it on their PATH.
 public func findExecutable(_ name: String) -> String? {
-    let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+    let env = ProcessInfo.processInfo.environment
+    #if os(Windows)
+        // Windows names it "Path", and environment names are case-insensitive there.
+        let path = env.first { $0.key.uppercased() == "PATH" }?.value ?? ""
+        let separator: Character = ";"
+    #else
+        let path = env["PATH"] ?? ""
+        let separator: Character = ":"
+    #endif
     let home = FileManager.default.homeDirectoryForCurrentUser.path
-    let dirs = ["\(home)/.local/bin"] + path.split(separator: ":").map(String.init) + userToolFolders(home: home)
-    return dirs.map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+    let dirs = ["\(home)/.local/bin"] + path.split(separator: separator).map(String.init) + userToolFolders(home: home)
+    return dirs.map { "\($0)/\(executableName(name))" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+}
+
+/// The file name of the program `name`: with .exe on Windows.
+func executableName(_ name: String) -> String {
+    #if os(Windows)
+        "\(name).exe"
+    #else
+        name
+    #endif
 }
 
 /// Where deno, Node (through nvm) and bun install themselves for one user, which shells add

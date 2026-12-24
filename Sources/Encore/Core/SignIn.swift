@@ -95,8 +95,13 @@ final class SignInStore: @unchecked Sendable {
     }
 
     /// Chrome's desktop user agent, to go with browser cookies.
+    #if os(Windows)
+        private static let platform = "Windows NT 10.0; Win64; x64"
+    #else
+        private static let platform = "X11; Linux x86_64"
+    #endif
     static let userAgent =
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (\(platform)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
     private static let refreshInterval: TimeInterval = 10 * 60
 
     private let lock = NSLock()
@@ -109,15 +114,17 @@ final class SignInStore: @unchecked Sendable {
     private var auth: BrowserAuth?
     private var readAt: Date?
     private(set) var browser: Browser?
+    /// Signed in through Encore's own YouTube window (Windows) instead of a browser.
+    private(set) var isInApp = false
     private var warnings: [String] = []
 
     init(ytdlpPath: String?) {
         _ytdlpPath = ytdlpPath
         settingsFile = Self.configFolder.appendingPathComponent("settings.json")
         if let data = try? Data(contentsOf: settingsFile),
-           let saved = try? JSONDecoder().decode(Settings.self, from: data),
-           let id = saved.signInBrowser {
-            browser = Browser.installed().first { $0.id == id }
+           let saved = try? JSONDecoder().decode(Settings.self, from: data) {
+            isInApp = saved.inApp ?? false
+            if let id = saved.signInBrowser { browser = Browser.installed().first { $0.id == id } }
         }
     }
 
@@ -151,6 +158,12 @@ final class SignInStore: @unchecked Sendable {
         save(Settings(signInBrowser: browser.id))
     }
 
+    /// Uses the sign-in from Encore's own YouTube window.
+    func use(_ auth: BrowserAuth) {
+        lock.withLock { browser = nil; self.auth = auth; readAt = Date(); isInApp = true; warnings = [] }
+        save(Settings(signInBrowser: nil, inApp: true))
+    }
+
     /// Reads the saved browser's cookies again. Keeps the old sign-in if that fails,
     /// except when the browser itself has signed out.
     func refresh() async throws {
@@ -166,7 +179,7 @@ final class SignInStore: @unchecked Sendable {
 
     /// Stops using the browser's sign-in. The browser itself stays signed in.
     func signOut() {
-        lock.withLock { browser = nil; auth = nil; readAt = nil }
+        lock.withLock { browser = nil; auth = nil; readAt = nil; isInApp = false }
         save(Settings(signInBrowser: nil))
     }
 
@@ -245,6 +258,7 @@ final class SignInStore: @unchecked Sendable {
 
     private struct Settings: Codable {
         var signInBrowser: String?
+        var inApp: Bool?
     }
 
     private func save(_ settings: Settings) {

@@ -182,14 +182,16 @@ extension AppModel {
             loaded = OpenedPage(
                 destination: destination, title: p.title,
                 subtitle: p.subtitle ?? p.authors.map(\.name).joined(separator: ", "),
-                detail: p.secondSubtitle, thumbnails: p.thumbnails, tracks: p.tracks, shelves: [])
+                detail: p.secondSubtitle, thumbnails: p.thumbnails, tracks: p.tracks, shelves: [],
+                playlistId: p.playlistId, inLibrary: p.inLibrary)
         case .album:
             let a = try await api.album(destination.id)
             let subtitle = [a.kind, a.artists.map(\.name).joined(separator: ", "), a.year]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " • ")
             loaded = OpenedPage(
                 destination: destination, title: a.title, subtitle: subtitle,
-                detail: a.secondSubtitle, thumbnails: a.thumbnails, tracks: a.tracks, shelves: a.shelves)
+                detail: a.secondSubtitle, thumbnails: a.thumbnails, tracks: a.tracks, shelves: a.shelves,
+                playlistId: a.playlistId, inLibrary: a.inLibrary)
         case .artist:
             let a = try await api.artist(destination.id)
             loaded = OpenedPage(

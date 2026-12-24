@@ -58,6 +58,15 @@ final class AppModel {
     var position: Double = 0
     var duration: Double = 0
     var isPaused = true
+    /// What's next plays in a random order.
+    private(set) var isShuffled = false
+    var repeatMode = RepeatMode.off {
+        didSet { applyLoop() }
+    }
+    /// The song picked is on its way: nothing plays yet.
+    var isLoading = false
+    /// What the search is doing, or why it found nothing.
+    var searchStatus: String?
     /// The yt-dlp in use, for Preferences.
     var ytdlpTool = Tools.ytdlp
     var ytdlpUpdate: ToolUpdate = .idle
@@ -88,12 +97,16 @@ final class AppModel {
     @ObservationIgnored private var player: MPV?
     @ObservationIgnored var ytdlp = defaultYTDLP()
 
+    /// The queue in its own order, to go back to when shuffle is turned off.
+    @ObservationIgnored private var unshuffled: [Track] = []
     /// How many queue entries are in mpv's playlist; entry i of the playlist is queue[i].
     @ObservationIgnored private var loaded = 0
     /// Bumped on every new queue, so loads for an old queue stop.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var signInRefresh: Task<Void, Never>?
+    /// Streams found, or being found, by video, so playing a song again starts at once.
+    @ObservationIgnored private var streams: [String: (url: Task<String, Error>, asked: Date)] = [:]
 
     init() {
         let signIn = SignInStore(ytdlpPath: ytdlp?.path)
@@ -111,6 +124,12 @@ final class AppModel {
             status = "Playback unavailable: \(error)"
         }
         if ytdlp == nil { status = "Playback unavailable: yt-dlp not found" }
+        #if os(Windows)
+            Task { [ytdlp] in
+                try? await Task.sleep(for: .seconds(3))
+                await ytdlp?.warmUp()
+            }
+        #endif
         if signIn.browser != nil {
             Task { @MainActor in await self.restoreSignIn() }
         }
@@ -124,15 +143,15 @@ final class AppModel {
     func search() async {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return }
-        status = "Searching…"
+        searchStatus = "Searching…"
         do {
             let page = try await api.search(query, filter: .songs)
             results = page.items.compactMap {
                 if case .song(let track) = $0 { track } else { nil }
             }
-            status = results.isEmpty ? "No songs found" : nil
+            searchStatus = results.isEmpty ? "No songs found" : nil
         } catch {
-            status = "Search failed: \(error)"
+            searchStatus = "Search failed: \(error)"
         }
     }
 
@@ -163,6 +182,13 @@ final class AppModel {
             try? await Task.sleep(for: .seconds(5))
             guard waitingForBrowser, chosenBrowser == browser else { return }
         }
+    }
+
+    /// Sign in with what Encore's own YouTube window (Windows) got.
+    @MainActor
+    func useSignIn(_ auth: BrowserAuth) async {
+        signIn.use(auth)
+        await signedIn()
     }
 
     func cancelSignIn() {
@@ -206,13 +232,18 @@ final class AppModel {
             Task { await loadSidebarPlaylists() }
             if home != nil { await loadHome() }
         } catch {
+            if signIn.isInApp, error is URLError {
+                // Offline: keep the sign-in for next time.
+                signInMessage = "Couldn't reach YouTube: \(error.localizedDescription)"
+                return
+            }
             // The cookies were read but YouTube answers as if signed out: stop sending them.
-            let browser = signIn.browser?.name ?? "the browser"
+            let browser = signIn.isInApp ? "this account" : signIn.browser?.name ?? "the browser"
             let warnings = signIn.lastWarnings
             signOut()
             signInMessage = "YouTube didn't accept \(browser)'s sign-in (\(error))."
                 + (warnings.isEmpty ? "" : " yt-dlp warned: " + warnings.joined(separator: " "))
-            FileHandle.standardError.write(Data("sign-in rejected: \(error); warnings: \(warnings)\n".utf8))
+            logLine("sign-in rejected: \(error); warnings: \(warnings)")
             return
         }
         keepSignInFresh()
@@ -247,13 +278,68 @@ final class AppModel {
     @MainActor
     func play(_ tracks: [Track], from index: Int) {
         queue = Array(tracks[index...])
+        unshuffled = queue
+        if isShuffled { queue = queue.prefix(1) + queue.dropFirst().shuffled() }
         current = 0
         loaded = 0
         generation += 1
         loading?.cancel()
         loading = nil
-        status = "Loading…"
+        status = nil
+        isLoading = true
+        position = 0
+        duration = 0
+        // The song before stops now, not once the new one is ready.
+        run { try $0.setPaused(true) }
         load(through: 1)
+    }
+
+    /// Mix up what's still to come, or put it back in order. The song playing carries on.
+    @MainActor
+    func toggleShuffle() {
+        isShuffled.toggle()
+        guard let current, queue.indices.contains(current) else { return }
+        let played = Array(queue[...current])
+        var rest = Array(queue[(current + 1)...])
+        if isShuffled { rest.shuffle() } else {
+            // The queue's own order, less what has played.
+            var counts = Dictionary(played.map { ($0.videoId, 1) }, uniquingKeysWith: +)
+            let upcoming = Set(rest.map(\.videoId))
+            rest = unshuffled.filter { track in
+                if let count = counts[track.videoId], count > 0 {
+                    counts[track.videoId] = count - 1
+                    return false
+                }
+                return upcoming.contains(track.videoId)
+            }
+        }
+        queue = played + rest
+        // mpv may have the next song already: take it out and add the new one.
+        generation += 1
+        loading?.cancel()
+        loading = nil
+        if loaded > current + 1 {
+            run { try $0.removeEntries(from: current + 1, count: loaded) }
+            loaded = current + 1
+        }
+        load(through: current + 1)
+    }
+
+    /// mpv can start the queue over only once it has all of it.
+    private func applyLoop() {
+        run { try $0.setLoop(song: repeatMode == .one, playlist: repeatMode == .all && loaded == queue.count) }
+    }
+
+    /// The stream for a song. YouTube's addresses last about six hours; use them for three.
+    @MainActor
+    private func stream(for videoId: String, with ytdlp: YTDLP) async throws -> String {
+        if let known = streams[videoId], known.asked.timeIntervalSinceNow > -3 * 3600 { return try await known.url.value }
+        let url = Task { try await ytdlp.playableURL(videoId: videoId) }
+        streams[videoId] = (url, .now)
+        do { return try await url.value } catch {
+            streams[videoId] = nil
+            throw error
+        }
     }
 
     /// Resolve and add queue entries to mpv's playlist, in order, through `last`: the
@@ -265,28 +351,43 @@ final class AppModel {
         loading = Task { @MainActor in
             await previous?.value
             while generation == self.generation, loaded <= last, loaded < queue.count {
-                guard let player, let ytdlp else { return }
+                guard let player, let ytdlp else { return isLoading = false }
                 let track = queue[loaded]
                 do {
-                    let url = try await ytdlp.playableURL(videoId: track.videoId)
+                    let url = try await stream(for: track.videoId, with: ytdlp)
                     guard generation == self.generation else { return }
                     if loaded == 0 { try player.play(url) } else { try player.append(url) }
                     loaded += 1
-                    if status == "Loading…" { status = nil }
                 } catch {
                     guard generation == self.generation else { return }
                     status = "Skipped \(track.title): \(error)"
                     queue.remove(at: loaded)
                 }
             }
+            guard generation == self.generation else { return }
+            if loaded == 0 { isLoading = false }
+            applyLoop()
         }
     }
 
     func togglePause() { run { try $0.setPaused(!isPaused) } }
-    func next() { run { try $0.next() } }
+    @MainActor
+    func next() {
+        if let current, current + 1 < queue.count { jump(to: current + 1) } else { run { try $0.next() } }
+    }
     func previous() { run { try $0.previous() } }
     func seek(to seconds: Double) { run { try $0.seek(to: seconds) } }
-    func jump(to index: Int) { run { try $0.jump(to: index) } }
+    @MainActor
+    func jump(to index: Int) {
+        // Not ready yet: start from it, rather than wait for the songs before it.
+        if index >= loaded, queue.indices.contains(index) {
+            let inOrder = unshuffled
+            play(queue, from: index)
+            unshuffled = inOrder
+            return
+        }
+        run { try $0.jump(to: index) }
+    }
 
     private func run(_ action: (MPV) throws -> Void) {
         guard let player else { return }
@@ -298,15 +399,20 @@ final class AppModel {
         switch event {
         case .position(let seconds):
             // time-pos fires many times a second; redraw only on whole seconds.
+            guard loaded > 0 else { return }
+            if isLoading { isLoading = false }
             if Int(seconds) != Int(position) { position = seconds }
-        case .duration(let seconds): duration = seconds
+        case .duration(let seconds): if loaded > 0 { duration = seconds }
         case .paused(let paused): isPaused = paused
         case .playlistIndex(let index):
             current = index
             position = 0
             if let index { load(through: index + 1) }
-        case .failed(let message): status = "Couldn't play: \(message)"
-        case .log(let line): FileHandle.standardError.write(Data("mpv \(line)\n".utf8))
+        case .failed(let message):
+            isLoading = false
+            if let track = nowPlaying { streams[track.videoId] = nil }
+            status = "Couldn't play: \(message)"
+        case .log(let line): logLine("mpv \(line)")
         }
     }
 }

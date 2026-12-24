@@ -49,6 +49,22 @@ enum Section: Hashable, Sendable {
         }
     }
 
+    /// The Windows icon: a character of Segoe Fluent Icons (Segoe MDL2 Assets on Windows 10).
+    var fluentIcon: String {
+        switch self {
+        case .home: "\u{E80F}"
+        case .explore: "\u{E774}"
+        case .recentlyAdded: "\u{E823}"
+        case .artists: "\u{E720}"
+        case .albums: "\u{E81E}"
+        case .songs: "\u{EC4F}"
+        case .liked: "\u{EB51}"
+        case .history: "\u{E81C}"
+        case .playlist: "\u{E90B}"
+        case .search: "\u{E721}"
+        }
+    }
+
     /// The library shelf a Library row shows.
     var librarySection: LibrarySection? {
         switch self {
@@ -60,6 +76,9 @@ enum Section: Hashable, Sendable {
         }
     }
 }
+
+/// What plays once a song, or the queue, is over.
+enum RepeatMode: Sendable { case off, all, one }
 
 /// A page opened from a card or row: a playlist, album or artist.
 struct Destination: Hashable, Sendable {
@@ -83,6 +102,10 @@ struct OpenedPage: Sendable {
     var tracks: [Track]
     /// Carousels under the tracks: "More from …", an artist's albums.
     var shelves: [Shelf]
+    /// The playlist behind it, which is what saving it to the library takes.
+    var playlistId: String?
+    /// Whether it's in your library; nil when that doesn't apply (signed out, your own playlist).
+    var inLibrary: Bool?
 }
 
 extension Track {

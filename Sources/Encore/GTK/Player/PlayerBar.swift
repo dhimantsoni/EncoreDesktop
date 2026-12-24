@@ -26,7 +26,7 @@ enum PlayerBar {
         W.align(status, h: GTK_ALIGN_CENTER)
         W.margins(status, top: 4)
         let model = ctx.model
-        bind(status, read: { model.status }) { message in
+        bind(status, read: { model.status ?? (model.isLoading ? "Loading…" : nil) }) { message in
             W.setText(status, message ?? "")
             W.setVisible(status, message != nil)
         }

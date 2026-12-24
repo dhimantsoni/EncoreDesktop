@@ -89,6 +89,17 @@ public final class MPV: @unchecked Sendable {
         try check(mpv_set_property_string(handle, "playlist-pos", String(index)), "playlist-pos")
     }
 
+    /// Play the song over and over, or the whole playlist.
+    public func setLoop(song: Bool, playlist: Bool) throws {
+        try check(mpv_set_property_string(handle, "loop-file", song ? "inf" : "no"), "loop-file")
+        try check(mpv_set_property_string(handle, "loop-playlist", playlist ? "inf" : "no"), "loop-playlist")
+    }
+
+    /// Take the playlist's entries from `index` on out again.
+    public func removeEntries(from index: Int, count: Int) throws {
+        for _ in 0..<max(count - index, 0) { try command("playlist-remove", String(index)) }
+    }
+
     public func next() throws { try command("playlist-next") }
     public func previous() throws { try command("playlist-prev") }
 
