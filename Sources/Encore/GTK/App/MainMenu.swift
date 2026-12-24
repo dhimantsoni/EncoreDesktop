@@ -66,7 +66,7 @@ enum MainMenu {
         adw_about_dialog_set_application_name(c(about), "Encore")
         adw_about_dialog_set_application_icon(c(about), EncoreMain.appID)
         adw_about_dialog_set_developer_name(c(about), "Dhimant Soni")
-        adw_about_dialog_set_version(c(about), "0.1.0")
+        adw_about_dialog_set_version(c(about), "0.1.1")
         adw_about_dialog_set_comments(c(about), "A YouTube Music player for Linux.")
         adw_about_dialog_set_website(c(about), "https://github.com/dhimantsoni/EncoreDesktop")
         adw_dialog_present(c(about), c(window))

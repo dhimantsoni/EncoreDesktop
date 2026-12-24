@@ -7,7 +7,8 @@
 
 // Dev check: search YouTube Music and play the top song through libmpv, printing
 // player events. `swift run encore-check "query" [seconds]`, `encore-check home` to see
-// how Home pages in, or `encore-check lyrics "query"` for the top song's lyrics.
+// how Home pages in, `encore-check lyrics "query"` for the top song's lyrics, or
+// `encore-check tools` for the yt-dlp and JavaScript runtime Encore would use.
 import Foundation
 import MPVPlayer
 import YTMusicKit
@@ -25,6 +26,13 @@ if args.count > 1, args[1] == "home" {
         print("page \(page): \(feed.shelves.count) shelves \(feed.shelves.map(\.title)), continuation \(feed.continuation != nil)")
         page += 1
     }
+    exit(0)
+}
+// `encore-check tools`: which yt-dlp and JavaScript runtime Encore picks with this PATH.
+if args.count > 1, args[1] == "tools" {
+    let ytdlp = defaultYTDLP()
+    print("yt-dlp: \(ytdlp?.path ?? "not found")")
+    print("runtime: \(ytdlp?.jsRuntime ?? "none")")
     exit(0)
 }
 // `encore-check lyrics "query"`: the top song's lyrics, as the lyrics panel loads them.

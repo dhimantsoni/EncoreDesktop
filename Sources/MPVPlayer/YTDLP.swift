@@ -67,12 +67,24 @@ public func runProcess(_ path: String, _ args: [String]) async throws -> (Int32,
     return (process.terminationStatus, data, String(decoding: errorData, as: UTF8.self))
 }
 
-/// A binary from PATH, or from ~/.local/bin (where standalone downloads go).
+/// A binary from ~/.local/bin (where standalone downloads go), else from PATH. ~/.local/bin
+/// comes first: a yt-dlp there is the user's own, newer than the distribution's, and apps
+/// opened from the desktop often don't have it on their PATH.
 public func findExecutable(_ name: String) -> String? {
     let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
     let home = FileManager.default.homeDirectoryForCurrentUser.path
-    let dirs = path.split(separator: ":").map(String.init) + ["\(home)/.local/bin"]
+    let dirs = ["\(home)/.local/bin"] + path.split(separator: ":").map(String.init) + userToolFolders(home: home)
     return dirs.map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+}
+
+/// Where deno, Node (through nvm) and bun install themselves for one user, which shells add
+/// to PATH but apps opened from the desktop don't see. nvm's newest Node first.
+private func userToolFolders(home: String) -> [String] {
+    let nvm = "\(home)/.nvm/versions/node"
+    let nodes = ((try? FileManager.default.contentsOfDirectory(atPath: nvm)) ?? [])
+        .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
+        .map { "\(nvm)/\($0)/bin" }
+    return ["\(home)/.deno/bin"] + nodes + ["\(home)/.bun/bin"]
 }
 
 /// yt-dlp with the first JavaScript runtime found (deno, node or bun), if yt-dlp is installed.

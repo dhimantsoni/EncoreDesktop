@@ -193,8 +193,15 @@ final class SignInStore: @unchecked Sendable {
             throw Failure.unreadable(message ?? "couldn't read \(browser.name)'s cookies")
         }
         let cookies = Self.youtubeCookies(netscape: text)
-        guard cookies.contains(where: { $0.name == "SAPISID" || $0.name == "__Secure-3PAPISID" }) else {
-            throw Failure.notSignedIn(browser)
+        let signInCookies = cookies.filter { $0.name == "SAPISID" || $0.name == "__Secure-3PAPISID" }
+        guard !signInCookies.isEmpty else { throw Failure.notSignedIn(browser) }
+        // Signed in, but yt-dlp couldn't decrypt the cookies: an older yt-dlp than the
+        // browser's cookie encryption.
+        guard signInCookies.contains(where: { !$0.value.isEmpty }) else {
+            throw Failure.unreadable("""
+                yt-dlp at \(ytdlpPath) couldn't decrypt \(browser.name)'s cookies. Install a \
+                current yt-dlp in ~/.local/bin (see Encore's README), then sign in again.
+                """)
         }
         return try BrowserAuth(cookie: cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; "),
                                userAgent: Self.userAgent)

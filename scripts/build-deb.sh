@@ -46,7 +46,7 @@ Architecture: $ARCH
 Maintainer: Dhimant Soni <dhimantsoni@icloud.com>
 Installed-Size: $SIZE
 Depends: $DEPENDS
-Recommends: yt-dlp
+Recommends: yt-dlp, nodejs
 Section: sound
 Priority: optional
 Homepage: https://github.com/dhimantsoni/EncoreDesktop
