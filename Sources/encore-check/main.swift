@@ -33,6 +33,7 @@ if args.count > 1, args[1] == "tools" {
     let ytdlp = defaultYTDLP()
     print("yt-dlp: \(ytdlp?.path ?? "not found")")
     print("runtime: \(ytdlp?.jsRuntime ?? "none")")
+    print("bundled folder: \(Tools.bundledFolder?.path ?? "none")")
     exit(0)
 }
 // `encore-check lyrics "query"`: the top song's lyrics, as the lyrics panel loads them.

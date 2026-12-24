@@ -36,15 +36,12 @@ and install it with `sudo apt install ./encore_0.1.0_amd64.deb`.
 It's built on Ubuntu 26.04 (amd64) and needs a system at least that new (glibc 2.43,
 libadwaita 1.8). Encore then shows in your apps.
 
-Encore finds streams with [yt-dlp](https://github.com/yt-dlp/yt-dlp). The package recommends
-the distribution's yt-dlp, but YouTube changes often, so a current one from yt-dlp's own releases
-works better. Encore prefers one in `~/.local/bin`:
-
-```bash
-mkdir -p ~/.local/bin
-curl -L -o ~/.local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
-chmod +x ~/.local/bin/yt-dlp
-```
+Encore finds streams with [yt-dlp](https://github.com/yt-dlp/yt-dlp), and yt-dlp unlocks some of
+them with [deno](https://deno.com). Both come with Encore, in `/usr/lib/encore`, from their
+official releases and checked against the checksums those releases publish. YouTube changes
+often: when songs stop playing or signing in fails, Preferences → yt-dlp → Check for updates
+installs the latest yt-dlp in `~/.local/share/encore/bin`, checked the same way. Encore uses
+whichever of the two is newer.
 
 ### Signing in
 
@@ -64,18 +61,22 @@ sudo apt install libgtk-4-dev libadwaita-1-dev libmpv-dev
 swift run Encore
 ```
 
-- `scripts/install.sh` builds an optimized copy and installs it for your user, under `~/.local`
-  (`--uninstall` removes it).
+- `scripts/install.sh` builds an optimized copy and installs it for your user, under `~/.local`,
+  with yt-dlp and deno in `~/.local/lib/encore` (`--uninstall` removes it).
 - `scripts/build-deb.sh [version]` builds `dist/encore_<version>_<arch>.deb`.
+- `scripts/fetch-tools.sh <folder>` puts the yt-dlp and deno that ship with Encore in a folder,
+  verified against their releases' checksums; both scripts above use it. The versions are pinned
+  in it (`YTDLP_VERSION=` and `DENO_VERSION=` override them).
 - `scripts/publish-apt.sh dist/encore_<version>_<arch>.deb` adds it to the apt repository on the
   `gh-pages` branch, signs that with the "Encore apt repository" GPG key and pushes it.
 - `swift run encore-check "query"` plays a search's top song through libmpv and prints the
   player's events; `encore-check home` shows how Home pages in, and `encore-check lyrics "query"`
-  prints a song's lyrics.
+  prints a song's lyrics, and `encore-check tools` which yt-dlp and runtime Encore would use.
 
 ### Releasing
 
-1. Raise the version in `MainMenu.swift` (About) and build the package:
+1. Raise the version in `MainMenu.swift` (About), raise `YTDLP_VERSION` in `fetch-tools.sh` to
+   yt-dlp's latest release, and build the package:
    `scripts/build-deb.sh 0.2.0`.
 2. Create the GitHub release `0.2.0` with `dist/encore_0.2.0_amd64.deb` attached.
 3. `scripts/publish-apt.sh dist/encore_0.2.0_amd64.deb` puts it in the apt repository.
@@ -89,7 +90,7 @@ backup, or nobody can install updates signed with a new one without re-adding th
 |---|---|
 | `Sources/Encore/Core` | the app's model: sign-in, pages, queue, playback, lyrics, artwork cache |
 | `Sources/Encore/GTK` | the GTK UI: `App` (window, sidebar, menu, preferences, styles), `Toolkit` (Swift helpers over GTK), `Components`, `Pages`, `Player`, `Platform` (MPRIS) |
-| `Sources/MPVPlayer` | libmpv playback and yt-dlp stream resolving |
+| `Sources/MPVPlayer` | libmpv playback, yt-dlp stream resolving, and finding and updating yt-dlp and deno |
 | `Sources/CAdw`, `Sources/CMPV` | the C headers that make GTK, libadwaita and libmpv callable from Swift |
 | `data` | the desktop entry and the app icon |
 

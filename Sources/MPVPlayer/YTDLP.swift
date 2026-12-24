@@ -87,10 +87,8 @@ private func userToolFolders(home: String) -> [String] {
     return ["\(home)/.deno/bin"] + nodes + ["\(home)/.bun/bin"]
 }
 
-/// yt-dlp with the first JavaScript runtime found (deno, node or bun), if yt-dlp is installed.
+/// yt-dlp and a JavaScript runtime, as `Tools` picks them, if there's a yt-dlp at all.
 public func defaultYTDLP() -> YTDLP? {
-    guard let path = findExecutable("yt-dlp") else { return nil }
-    let runtime = ["deno", "node", "bun"].lazy
-        .compactMap { name in findExecutable(name).map { "\(name):\($0)" } }.first
-    return YTDLP(path: path, jsRuntime: runtime)
+    guard let tool = Tools.ytdlp else { return nil }
+    return YTDLP(path: tool.path, jsRuntime: Tools.jsRuntime)
 }

@@ -58,6 +58,10 @@ final class AppModel {
     var position: Double = 0
     var duration: Double = 0
     var isPaused = true
+    /// The yt-dlp in use, for Preferences.
+    var ytdlpTool = Tools.ytdlp
+    var ytdlpUpdate: ToolUpdate = .idle
+
     /// The lyrics panel is open; lyrics load only then.
     var showLyrics = false
     var lyrics: LyricsState = .none
@@ -82,7 +86,7 @@ final class AppModel {
     @ObservationIgnored let api: YTMusic
     @ObservationIgnored let signIn: SignInStore
     @ObservationIgnored private var player: MPV?
-    @ObservationIgnored private var ytdlp = defaultYTDLP()
+    @ObservationIgnored var ytdlp = defaultYTDLP()
 
     /// How many queue entries are in mpv's playlist; entry i of the playlist is queue[i].
     @ObservationIgnored private var loaded = 0

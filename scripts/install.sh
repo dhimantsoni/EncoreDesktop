@@ -5,8 +5,9 @@
 #
 #  Created by Dhimant Soni on 12/24/26.
 #
-# Builds Encore optimized and installs it for the current user: the app in ~/.local/bin,
-# its launcher in ~/.local/share/applications and its icon in ~/.local/share/icons.
+# Builds Encore optimized and installs it for the current user: the app in ~/.local/bin, the
+# yt-dlp and deno it runs in ~/.local/lib/encore, its launcher in ~/.local/share/applications
+# and its icon in ~/.local/share/icons.
 # `scripts/install.sh --uninstall` removes them again.
 set -euo pipefail
 
@@ -14,6 +15,7 @@ ID=io.github.dhimantsoni.Encore
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PREFIX="${PREFIX:-$HOME/.local}"
 BIN="$PREFIX/bin/encore"
+TOOLS="$PREFIX/lib/encore"
 APPS="$PREFIX/share/applications"
 ICONS="$PREFIX/share/icons/hicolor"
 
@@ -24,6 +26,7 @@ refresh() {
 
 if [[ "${1:-}" == "--uninstall" ]]; then
     rm -f "$BIN" "$APPS/$ID.desktop"
+    rm -rf "$TOOLS"
     rm -f "$ICONS"/*/apps/"$ID".png
     refresh
     echo "Removed Encore."
@@ -37,6 +40,7 @@ swift build -c release --static-swift-stdlib --product Encore
 BUILT="$(swift build -c release --static-swift-stdlib --show-bin-path)/Encore"
 
 install -Dm755 -s "$BUILT" "$BIN"  # -s: without debug symbols
+rm -rf "$TOOLS" && scripts/fetch-tools.sh "$TOOLS"
 install -d "$APPS"
 sed "s|@BINARY@|$BIN|" "data/$ID.desktop.in" > "$APPS/$ID.desktop"
 for icon in data/icons/hicolor/*/apps/"$ID".png; do

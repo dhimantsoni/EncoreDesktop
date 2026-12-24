@@ -5,8 +5,9 @@
 #
 #  Created by Dhimant Soni on 12/24/26.
 #
-# Builds Encore optimized and packs it as a .deb in dist/: the app in /usr/bin, its launcher
-# and icon under /usr/share. `scripts/build-deb.sh [version]`, default 0.1.0.
+# Builds Encore optimized and packs it as a .deb in dist/: the app in /usr/bin, the yt-dlp
+# and deno it runs in /usr/lib/encore (see fetch-tools.sh), its launcher and icon under
+# /usr/share. `scripts/build-deb.sh [version]`, default 0.1.0.
 set -euo pipefail
 
 ID=io.github.dhimantsoni.Encore
@@ -31,11 +32,13 @@ for icon in data/icons/hicolor/*/apps/"$ID".png; do
     install -Dm644 "$icon" "$PKG/usr/share/icons/hicolor/$size/apps/$ID.png"
 done
 install -Dm644 LICENSE "$PKG/usr/share/doc/encore/copyright"
+scripts/fetch-tools.sh "$PKG/usr/lib/encore"
+mv "$PKG/usr/lib/encore/licenses" "$PKG/usr/share/doc/encore/third-party"
 
 # Library dependencies, worked out from what the app links.
 mkdir -p "$STAGE/debian"
 printf 'Source: encore\n\nPackage: encore\nArchitecture: %s\n' "$ARCH" > "$STAGE/debian/control"
-DEPENDS="$(cd "$STAGE" && dpkg-shlibdeps -O -e encore/usr/bin/encore 2>/dev/null | sed -n 's/^shlibs:Depends=//p')"
+DEPENDS="$(cd "$STAGE" && dpkg-shlibdeps -O -e encore/usr/bin/encore -e encore/usr/lib/encore/deno 2>/dev/null | sed -n 's/^shlibs:Depends=//p')"
 SIZE="$(du -sk "$PKG/usr" | cut -f1)"
 
 install -d "$PKG/DEBIAN"
@@ -46,7 +49,6 @@ Architecture: $ARCH
 Maintainer: Dhimant Soni <dhimantsoni@icloud.com>
 Installed-Size: $SIZE
 Depends: $DEPENDS
-Recommends: yt-dlp, nodejs
 Section: sound
 Priority: optional
 Homepage: https://github.com/dhimantsoni/EncoreDesktop
@@ -55,8 +57,8 @@ Description: YouTube Music player for the GNOME desktop
  Explore, your library and playlists, search, synced lyrics, gapless
  playback through mpv, and the desktop's media controls.
  .
- Streams are found with yt-dlp; a current yt-dlp from its own releases
- in ~/.local/bin is used when there is one.
+ yt-dlp and deno come with it, from their official releases; Preferences
+ updates yt-dlp when YouTube changes.
 CONTROL
 
 mkdir -p dist

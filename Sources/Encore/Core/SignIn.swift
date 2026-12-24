@@ -101,14 +101,18 @@ final class SignInStore: @unchecked Sendable {
 
     private let lock = NSLock()
     private let settingsFile: URL
-    private let ytdlpPath: String?
+    private var ytdlpPath: String? {
+        get { lock.withLock { _ytdlpPath } }
+        set { lock.withLock { _ytdlpPath = newValue } }
+    }
+    private var _ytdlpPath: String?
     private var auth: BrowserAuth?
     private var readAt: Date?
     private(set) var browser: Browser?
     private var warnings: [String] = []
 
     init(ytdlpPath: String?) {
-        self.ytdlpPath = ytdlpPath
+        _ytdlpPath = ytdlpPath
         settingsFile = Self.configFolder.appendingPathComponent("settings.json")
         if let data = try? Data(contentsOf: settingsFile),
            let saved = try? JSONDecoder().decode(Settings.self, from: data),
@@ -116,6 +120,9 @@ final class SignInStore: @unchecked Sendable {
             browser = Browser.installed().first { $0.id == id }
         }
     }
+
+    /// Reads cookies with this yt-dlp from now on (after an update).
+    func use(ytdlpPath: String?) { self.ytdlpPath = ytdlpPath }
 
     /// The sign-in for the next request (YTMusic's auth provider). Never blocks.
     func currentAuth() -> BrowserAuth? {
@@ -199,8 +206,8 @@ final class SignInStore: @unchecked Sendable {
         // browser's cookie encryption.
         guard signInCookies.contains(where: { !$0.value.isEmpty }) else {
             throw Failure.unreadable("""
-                yt-dlp at \(ytdlpPath) couldn't decrypt \(browser.name)'s cookies. Install a \
-                current yt-dlp in ~/.local/bin (see Encore's README), then sign in again.
+                yt-dlp at \(ytdlpPath) couldn't decrypt \(browser.name)'s cookies. Update it \
+                (Preferences → yt-dlp → Check for updates), then sign in again.
                 """)
         }
         return try BrowserAuth(cookie: cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; "),

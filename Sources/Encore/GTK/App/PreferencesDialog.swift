@@ -6,6 +6,7 @@
 //
 
 import CAdw
+import MPVPlayer
 import YTMusicKit
 
 /// Preferences: your account (sign-in through a browser) and how the pages look.
@@ -54,6 +55,7 @@ enum PreferencesDialog {
             },
         ])
         adw_preferences_page_add(c(prefs), c(appearance))
+        adw_preferences_page_add(c(prefs), c(toolsGroup(model)))
 
         let dialog = obj(adw_preferences_dialog_new())
         adw_preferences_dialog_add(c(dialog), c(prefs))
@@ -96,5 +98,41 @@ enum PreferencesDialog {
             rows.append(Pref.row(message))
         }
         return Pref.group("Account", nil, rows)
+    }
+
+    /// yt-dlp: which one Encore runs, and updating it when YouTube changes.
+    private static func toolsGroup(_ model: AppModel) -> Obj {
+        let check = W.button("Check for updates") { Task { await model.updateYTDLP() } }
+        let spinner = W.spinner()
+        let row = Pref.row("yt-dlp", suffix: [spinner, check])
+        bind(row, read: { (model.ytdlpTool, model.ytdlpUpdate) }) { tool, update in
+            let busy: Bool
+            switch update {
+            case .checking, .installing: busy = true
+            default: busy = false
+            }
+            W.setVisible(spinner, busy)
+            gtk_widget_set_sensitive(c(check), gbool(!busy))
+            adw_action_row_set_subtitle(c(row), Self.describe(tool, update))
+        }
+        return Pref.group("yt-dlp", "Finds the songs' streams. YouTube changes often, so update it when songs stop playing or signing in fails.", [row])
+    }
+
+    private static func describe(_ tool: Tools.Tool?, _ update: ToolUpdate) -> String {
+        switch update {
+        case .checking: return "Checking for a newer yt-dlp…"
+        case .installing(let version): return "Installing \(version)…"
+        case .upToDate(let version): return "\(version) is the latest."
+        case .updated(let version): return "Updated to \(version)."
+        case .failed(let message): return message
+        case .idle: break
+        }
+        guard let tool else { return "Not found." }
+        let version = tool.version ?? "Installed"
+        switch tool.source {
+        case .bundled: return "\(version), came with Encore"
+        case .updated: return "\(version), updated from Preferences"
+        case .installed: return "\(version) on this computer: \(tool.path)"
+        }
     }
 }
