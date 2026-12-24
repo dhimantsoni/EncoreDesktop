@@ -54,6 +54,24 @@ enum Style {
             color: var(--accent-fg-color);
         }
 
+        /* Lyrics */
+        .lyrics-panel {
+            border-left: 1px solid var(--border-color);
+            background-color: var(--sidebar-bg-color);
+        }
+        .lyric-line {
+            padding: 4px 8px;
+            border-radius: 10px;
+        }
+        .lyric-line label {
+            font-size: 1.3em;
+            font-weight: 700;
+            opacity: 0.4;
+            transition: opacity 200ms ease;
+        }
+        .lyric-line.current label { opacity: 1; }
+        .lyrics-text { font-size: 1.1em; line-height: 1.5; }
+
         /* Player bar */
         .player-bar { padding: 6px 16px 4px; }
         .now-title { font-weight: 700; }

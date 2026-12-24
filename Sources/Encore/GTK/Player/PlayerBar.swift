@@ -148,7 +148,19 @@ enum PlayerBar {
         let sound = W.hbox(spacing: 2, [speaker, volume])
         W.addClass(sound, "progress")
 
-        let view = W.hbox(spacing: 12, [queue, sound])
+        // Lyrics: opens the panel beside the pages.
+        let lyrics = obj(gtk_toggle_button_new())
+        gtk_button_set_icon_name(c(lyrics), "media-view-subtitles-symbolic")
+        gtk_widget_set_tooltip_text(c(lyrics), "Lyrics")
+        W.addClass(lyrics, "flat")
+        on(lyrics, "toggled") { model.showLyrics = gtk_toggle_button_get_active(c(lyrics)) != 0 }
+        bind(lyrics, read: { model.showLyrics }) { show in
+            if (gtk_toggle_button_get_active(c(lyrics)) != 0) != show {
+                gtk_toggle_button_set_active(c(lyrics), gbool(show))
+            }
+        }
+
+        let view = W.hbox(spacing: 6, [lyrics, queue, sound])
         W.align(view, h: GTK_ALIGN_END, v: GTK_ALIGN_CENTER)
         W.size(view, width: 320)
         return view

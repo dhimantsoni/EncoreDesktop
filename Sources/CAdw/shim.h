@@ -65,3 +65,35 @@ static inline void encore_attach_main_queue(void) {
     // Anything queued before the loop started.
     _dispatch_main_queue_callback_4CF(NULL);
 }
+
+// MARK: D-Bus (MPRIS media controls)
+
+/// A{sv} dictionaries: GVariant's builders are variadic, which Swift can't call.
+static inline GVariantBuilder *encore_dict_new(void) {
+    return g_variant_builder_new(G_VARIANT_TYPE("a{sv}"));
+}
+
+static inline void encore_dict_add(GVariantBuilder *dict, const char *key, GVariant *value) {
+    g_variant_builder_add(dict, "{sv}", key, value);
+}
+
+/// Ends the builder (and frees it) as an a{sv} value.
+static inline GVariant *encore_dict_end(GVariantBuilder *dict) {
+    GVariant *value = g_variant_builder_end(dict);
+    g_variant_builder_unref(dict);
+    return value;
+}
+
+/// org.freedesktop.DBus.Properties.PropertiesChanged for `changed` (an a{sv}).
+static inline void encore_emit_properties_changed(GDBusConnection *connection, const char *path,
+                                                  const char *interface, GVariant *changed) {
+    g_dbus_connection_emit_signal(connection, NULL, path, "org.freedesktop.DBus.Properties",
+                                  "PropertiesChanged",
+                                  g_variant_new("(s@a{sv}as)", interface, changed, NULL), NULL);
+}
+
+/// A signal whose only argument is an int64 (MPRIS's Seeked).
+static inline void encore_emit_int64(GDBusConnection *connection, const char *path, const char *interface,
+                                     const char *signal, gint64 value) {
+    g_dbus_connection_emit_signal(connection, NULL, path, interface, signal, g_variant_new("(x)", value), NULL);
+}

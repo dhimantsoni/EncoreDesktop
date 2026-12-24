@@ -6,8 +6,8 @@
 //
 
 // Dev check: search YouTube Music and play the top song through libmpv, printing
-// player events. `swift run encore-check "query" [seconds]`, or `encore-check home` to
-// see how Home pages in.
+// player events. `swift run encore-check "query" [seconds]`, `encore-check home` to see
+// how Home pages in, or `encore-check lyrics "query"` for the top song's lyrics.
 import Foundation
 import MPVPlayer
 import YTMusicKit
@@ -25,6 +25,23 @@ if args.count > 1, args[1] == "home" {
         print("page \(page): \(feed.shelves.count) shelves \(feed.shelves.map(\.title)), continuation \(feed.continuation != nil)")
         page += 1
     }
+    exit(0)
+}
+// `encore-check lyrics "query"`: the top song's lyrics, as the lyrics panel loads them.
+if args.count > 2, args[1] == "lyrics" {
+    let api = YTMusic()
+    let page = try await api.search(args[2], filter: .songs)
+    guard let track = page.items.compactMap({ if case .song(let t) = $0 { t } else { nil } }).first else {
+        print("no songs"); exit(1)
+    }
+    print("\(track.title) — \(track.artistLine) [\(track.videoId)]")
+    guard let browseId = try await api.watchQueue(videoId: track.videoId).lyricsBrowseId else {
+        print("no lyrics tab"); exit(0)
+    }
+    guard let lyrics = try await api.lyrics(browseId: browseId) else { print("no lyrics"); exit(0) }
+    print("timed: \(lyrics.isTimed) (\(lyrics.lines.count) lines), source: \(lyrics.source ?? "none")")
+    for line in lyrics.lines.prefix(4) { print(String(format: "%6.2f  ", line.start) + line.text) }
+    if !lyrics.isTimed { print(lyrics.text.split(separator: "\n").prefix(4).joined(separator: "\n")) }
     exit(0)
 }
 let query = args.count > 1 ? args[1] : "daft punk one more time"

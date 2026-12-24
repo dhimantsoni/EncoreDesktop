@@ -58,6 +58,10 @@ final class AppModel {
     var position: Double = 0
     var duration: Double = 0
     var isPaused = true
+    /// The lyrics panel is open; lyrics load only then.
+    var showLyrics = false
+    var lyrics: LyricsState = .none
+
     /// 0–100.
     var volume: Double = 100 {
         didSet { if volume != oldValue { run { try $0.setVolume(volume) } } }
