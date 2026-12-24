@@ -49,8 +49,8 @@ Download `Encore-<version>-windows-x64.zip` from the
 [releases](https://github.com/dhimantsoni/EncoreDesktop/releases), unzip it anywhere and open
 `Encore.exe`. It needs 64-bit Windows 11 and Microsoft's
 [Windows App Runtime 1.5](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads-archive),
-which Windows offers to download if it's missing, and a graphics driver with Vulkan. It isn't
-signed, so SmartScreen may warn about it the first time.
+which Windows offers to download if it's missing. It isn't signed, so SmartScreen may warn about
+it the first time.
 
 Sign in with the button at the bottom of the sidebar: YouTube's own page opens in a window of
 Encore's, which stays signed in until you sign out in Settings.

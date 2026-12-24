@@ -16,6 +16,8 @@
 param(
     [switch]$Release,
     [switch]$Run,
+    # Use the Encore.exe built before, and only refresh what's beside it.
+    [switch]$SkipCompile,
     [string]$Product = 'Encore'
 )
 $ErrorActionPreference = 'Stop'
@@ -103,8 +105,10 @@ if ($Product -eq 'Encore') {
     if ($LASTEXITCODE) { throw "rc.exe failed ($LASTEXITCODE)" }
     $arguments += @('-Xlinker', $resources)
 }
-& swift @arguments
-if ($LASTEXITCODE) { throw "swift build failed ($LASTEXITCODE)" }
+if (-not $SkipCompile) {
+    & swift @arguments
+    if ($LASTEXITCODE) { throw "swift build failed ($LASTEXITCODE)" }
+}
 $bin = & swift @arguments --show-bin-path
 if ($LASTEXITCODE) { throw 'swift build --show-bin-path failed' }
 
@@ -116,6 +120,9 @@ function Copy-IfNewer([string]$from, [string]$to) {
     if (-not (Test-Path $to) -or (Get-Item $to).Length -ne (Get-Item $from).Length) { Copy-Item -Force $from $to }
 }
 Copy-IfNewer "$mpv\libmpv-2.dll" "$bin\libmpv-2.dll"
+# libmpv won't load without a vulkan-1.dll, which not every PC has (see vulkan-1.c).
+& clang -shared -O2 -nostdlib -Xlinker /NOENTRY -Xlinker /NOIMPLIB -o "$bin\vulkan-1.dll" "$root\data\windows\vulkan-1.c"
+if ($LASTEXITCODE) { throw "Couldn't build vulkan-1.dll" }
 if ($Product -eq 'Encore') { Copy-Item -Force "$root\data\windows\Encore.ico" "$bin\Encore.ico" }
 if (-not (Test-Path "$tools\yt-dlp\yt-dlp.exe") -or (Get-Content "$tools\yt-dlp.version" -ErrorAction SilentlyContinue) -ne $ytdlpVersion) {
     foreach ($old in "$tools\yt-dlp", "$tools\yt-dlp.exe") { if (Test-Path $old) { Remove-Item -Recurse -Force $old } }

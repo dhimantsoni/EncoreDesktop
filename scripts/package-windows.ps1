@@ -7,13 +7,14 @@
 # Builds Encore optimized and packs it as dist\Encore-<version>-windows-x64.zip: unzip it anywhere
 # and open Encore.exe. The Swift and Visual C++ runtimes, libmpv, yt-dlp and deno are inside, with
 # everyone's licenses. `scripts\package-windows.ps1 -Version 0.3.0-beta.1`
-param([Parameter(Mandatory)][string]$Version)
+# `-SkipCompile` packs the Encore.exe from the last release build.
+param([Parameter(Mandatory)][string]$Version, [switch]$SkipCompile)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root = Split-Path -Parent $PSScriptRoot
-& "$PSScriptRoot\build-windows.ps1" -Release
+& "$PSScriptRoot\build-windows.ps1" -Release -SkipCompile:$SkipCompile
 $bin = Join-Path $root '.build\out\Products\Release-windows-x86_64'
 if (-not (Test-Path "$bin\Encore.exe")) { throw "No Encore.exe in $bin" }
 
@@ -25,7 +26,7 @@ New-Item -ItemType Directory -Force "$app\licenses" | Out-Null
 
 # MARK: The app
 
-foreach ($file in 'Encore.exe', 'Encore.ico', 'libmpv-2.dll', 'swift-winui_CWinAppSDK.bundle', 'tools') {
+foreach ($file in 'Encore.exe', 'Encore.ico', 'libmpv-2.dll', 'vulkan-1.dll', 'swift-winui_CWinAppSDK.bundle', 'tools') {
     Copy-Item -Recurse "$bin\$file" $app
 }
 # The Swift runtime, which comes with the Visual C++ one. It's in PATH where Swift is installed.

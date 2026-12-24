@@ -6,6 +6,7 @@ libmpv (libmpv-2.dll)      GNU LGPL 2.1 or later. mpv-LICENSE.LGPL.txt, mpv-Copy
                            https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-12-24-af4a2cd749
                            Source: https://github.com/mpv-player/mpv and the build scripts there.
                            It's a separate file: you can replace it with your own build.
+                           (vulkan-1.dll is Encore's own placeholder for the Vulkan loader.)
 yt-dlp (tools\yt-dlp)      The Unlicense; the parts it includes have their own licenses.
                            yt-dlp-LICENSE.txt, yt-dlp-THIRD-PARTY.txt
                            https://github.com/yt-dlp/yt-dlp
