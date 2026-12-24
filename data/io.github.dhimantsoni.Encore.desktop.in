@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Encore
+GenericName=Music Player
+Comment=Listen to YouTube Music
+Exec=@BINARY@ %U
+Icon=io.github.dhimantsoni.Encore
+Terminal=false
+Categories=AudioVideo;Audio;Player;GTK;GNOME;
+Keywords=YouTube;Music;Songs;Playlists;Lyrics;
+StartupNotify=true
+StartupWMClass=io.github.dhimantsoni.Encore
+DBusActivatable=false
+SingleMainWindow=true

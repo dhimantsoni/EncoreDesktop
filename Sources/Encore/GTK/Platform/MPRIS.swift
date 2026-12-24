@@ -55,7 +55,11 @@ final class MPRIS {
         table.get_property = { _, _, _, interface, property, _, _ in
             let interface = String(cString: interface!)
             let property = String(cString: property!)
-            return MainActor.assumeIsolated { MPRIS.shared?.value(of: property, in: interface) }
+            // As an address: pointers can't cross into the main actor's closure.
+            let address = MainActor.assumeIsolated {
+                UInt(bitPattern: MPRIS.shared?.value(of: property, in: interface))
+            }
+            return OpaquePointer(bitPattern: address)
         }
         table.set_property = { _, _, _, _, property, value, _, _ in
             guard String(cString: property!) == "Volume", let value else { return 0 }

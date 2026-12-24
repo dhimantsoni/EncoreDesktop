@@ -64,7 +64,7 @@ enum MainMenu {
     private static func about(over window: Obj) {
         let about = obj(adw_about_dialog_new())
         adw_about_dialog_set_application_name(c(about), "Encore")
-        adw_about_dialog_set_application_icon(c(about), "audio-x-generic")
+        adw_about_dialog_set_application_icon(c(about), EncoreMain.appID)
         adw_about_dialog_set_developer_name(c(about), "Dhimant Soni")
         adw_about_dialog_set_version(c(about), "0.1.0")
         adw_about_dialog_set_comments(c(about), "A YouTube Music player for Linux.")
